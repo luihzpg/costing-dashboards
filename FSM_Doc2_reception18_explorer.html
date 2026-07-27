@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doc 2 — Reception-to-18 Cost Explorer</title>
+<style>
+  :root{
+    --paper:#EAEEF2;--surface:#FFFFFF;--line:#D3DBE4;--line-soft:#E4EAF0;
+    --ink:#16233B;--ink-2:#3C4C63;--muted:#6A7A8E;
+    --primary:#12356B;--secondary:#3F70AE;--post16:#93B4D6;
+    --brass:#A9761F;--brass-soft:#F3E6CC;--track:#DCE3EB;
+  }
+  *{box-sizing:border-box}html,body{margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .eyebrow{font-family:Georgia,"Times New Roman",serif;text-transform:uppercase;letter-spacing:.18em;font-size:11px;color:var(--muted);font-weight:400}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 22px 64px}
+  header.masthead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:6px}
+  header.masthead h1{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:6px 0 4px;line-height:1.1}
+  header.masthead p.sub{margin:0;color:var(--ink-2);font-size:13.5px;max-width:590px}
+  .prov{margin-top:14px;color:var(--muted);font-size:11.5px;font-family:Georgia,serif;font-style:italic}
+  button.reset{font-family:inherit;font-size:12px;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:2px;padding:9px 13px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+  button.reset:hover{background:var(--brass-soft);border-color:var(--brass)}
+  button.reset:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:22px;margin-top:22px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:3px}
+  .panel .phead{padding:14px 16px 10px;border-bottom:1px solid var(--line-soft)}
+  .panel .phead h2{font-size:14px;font-weight:700;margin:5px 0 2px}
+  .panel .phead .note{font-size:11.5px;color:var(--muted)}
+  .panel .pbody{padding:6px 16px 16px}
+  .grouplab{font-family:Georgia,serif;text-transform:uppercase;letter-spacing:.14em;font-size:10px;color:var(--muted);margin:16px 0 2px;padding-top:12px;border-top:1px solid var(--line-soft)}
+  .grouplab.first{border-top:0;padding-top:2px;margin-top:4px}
+  .ctrl{padding:10px 0}
+  .ctrl .lab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+  .ctrl .lab .name{font-size:12.5px;font-weight:600;color:var(--ink)}
+  .ctrl .lab .val{font-size:12.5px;font-weight:700;color:var(--primary)}
+  .range-row{display:flex;align-items:center;gap:9px}
+  .range-row .tag{font-size:10.5px;color:var(--muted);width:52px;flex:none}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:3px;background:var(--track);border-radius:3px;flex:1;margin:7px 0;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:15px;height:15px;border-radius:50%;background:var(--surface);border:2px solid var(--primary);cursor:pointer;transition:transform .1s}
+  input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--surface);border:2px solid var(--primary);cursor:pointer}
+  input[type=range]:focus-visible{outline:2px solid var(--brass);outline-offset:4px;border-radius:6px}
+  .sub-note{font-size:11px;color:var(--muted);margin-top:6px}
+  .flag{display:inline-block;background:var(--brass-soft);color:var(--brass);font-weight:700;font-size:9.5px;letter-spacing:.04em;padding:2px 6px;border-radius:100px;text-transform:uppercase;margin-left:6px;vertical-align:middle}
+  .held{background:var(--paper);border:1px solid var(--line-soft);border-radius:3px;padding:10px 12px;margin-top:14px;font-size:11px;color:var(--muted)}
+  .held b{color:var(--ink-2);font-weight:600}
+  .hero{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:20px 22px;margin-bottom:18px}
+  .hero .htop{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .hero .central{font-size:40px;font-weight:800;letter-spacing:-.03em;color:var(--brass);line-height:1;transition:color .2s}
+  .hero .central .cap{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0}
+  .hero .rangepill{font-size:13px;color:var(--ink-2);font-weight:600;background:var(--paper);border:1px solid var(--line-soft);border-radius:100px;padding:5px 12px}
+  .hero .scope{text-align:right;font-size:11.5px;color:var(--muted);max-width:230px}
+  .envelope{margin-top:22px}
+  .env-track{position:relative;height:34px;background:var(--track);border-radius:3px;overflow:hidden}
+  .env-fill{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,var(--secondary),var(--primary));opacity:.9;transition:left .35s cubic-bezier(.4,0,.2,1),width .35s cubic-bezier(.4,0,.2,1)}
+  .env-central{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--brass);transition:left .35s cubic-bezier(.4,0,.2,1)}
+  .env-central::after{content:"";position:absolute;top:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--brass)}
+  .env-scale{display:flex;justify-content:space-between;margin-top:6px;font-size:10.5px;color:var(--muted)}
+  .env-labels{display:flex;justify-content:space-between;margin-top:10px}
+  .env-labels .e{text-align:center}
+  .env-labels .e .k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:Georgia,serif}
+  .env-labels .e .v{font-size:15px;font-weight:700;color:var(--ink)}
+  .env-labels .e.mid .v{color:var(--brass)}
+  .comp{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:18px 22px;margin-bottom:18px}
+  .comp h3{font-size:13px;font-weight:700;margin:2px 0 3px}
+  .comp .sc{font-size:11.5px;color:var(--muted);margin-bottom:16px}
+  .barrow{margin:14px 0}
+  .barrow .blab{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}
+  .barrow .blab .bn{font-weight:600;color:var(--ink-2)}
+  .barrow .blab .bt{font-weight:700}
+  .stack{display:flex;height:24px;border-radius:3px;overflow:hidden;background:var(--track)}
+  .seg{height:100%;transition:width .35s cubic-bezier(.4,0,.2,1);min-width:0}
+  .seg.primary{background:var(--primary)}.seg.secondary{background:var(--secondary)}.seg.post16{background:var(--post16)}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line-soft)}
+  .legend .li{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-2)}
+  .legend .sw{width:11px;height:11px;border-radius:2px;flex:none}
+  .cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:620px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:14px 16px}
+  .card .dot{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:middle}
+  .card .cn{font-size:11.5px;font-weight:600;color:var(--ink-2)}
+  .card .big{font-size:23px;font-weight:800;letter-spacing:-.02em;margin:7px 0 1px}
+  .card .rng{font-size:11.5px;color:var(--muted);font-weight:600}
+  footer.notes{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);line-height:1.6}
+  footer.notes b{color:var(--ink-2);font-weight:600}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <div>
+      <div class="eyebrow">Right to Food · FSM pack · Document 2</div>
+      <h1>Free School Meals to Age 18 — Cost Explorer</h1>
+      <p class="sub">Adding secondary and post-16 provision to the primary full-delivery cost gives the Reception-to-18 headline. Flex the shared price band and post-16 take-up.</p>
+    </div>
+    <button class="reset" id="reset" type="button">Reset to pack defaults</button>
+  </header>
+  <div class="prov">A mixed-basis planning estimate: all components sit on the Document 1 full-delivery cost band, but the underlying fiscal bases differ — this is not a fully net fiscal cost.</div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="phead"><div class="eyebrow">Assumptions</div><h2>What would you like to flex?</h2><div class="note">One price band drives all three age groups; take-up differs by cohort.</div></div>
+      <div class="pbody">
+
+        <div class="grouplab first">Shared price band</div>
+        <div class="ctrl">
+          <div class="lab"><span class="name">Meal cost (per meal)</span><span class="val" id="v-price">£3.15 – £3.40</span></div>
+          <div class="range-row"><span class="tag">Low</span><input type="range" id="pLow" min="2.60" max="4.00" step="0.01" value="3.15" aria-label="Meal cost low"></div>
+          <div class="range-row"><span class="tag">High</span><input type="range" id="pHigh" min="2.60" max="4.00" step="0.01" value="3.40" aria-label="Meal cost high"></div>
+          <div class="sub-note">Applied across primary, secondary and post-16 (central = midpoint, £<span id="v-mid">3.275</span>).</div>
+        </div>
+
+        <div class="grouplab">Post-16 participation <span class="flag">biggest driver</span></div>
+        <div class="ctrl">
+          <div class="lab"><span class="name">Post-16 take-up</span><span class="val" id="v-p16tu">50% · 60% · 80%</span></div>
+          <div class="range-row"><span class="tag">Low</span><input type="range" id="p16Low" min="20" max="100" step="1" value="50" aria-label="Post-16 take-up low"></div>
+          <div class="range-row"><span class="tag">Central</span><input type="range" id="p16Cen" min="20" max="100" step="1" value="60" aria-label="Post-16 take-up central"></div>
+          <div class="range-row"><span class="tag">High</span><input type="range" id="p16High" min="20" max="100" step="1" value="80" aria-label="Post-16 take-up high"></div>
+          <div class="sub-note">The single largest source of variation in the total.</div>
+        </div>
+        <div class="ctrl">
+          <div class="lab"><span class="name">Post-16 taught days</span><span class="val" id="v-days">170</span></div>
+          <input type="range" id="days" min="120" max="190" step="5" value="170" aria-label="Post-16 taught days">
+          <div class="sub-note">Fewer taught days than the 190-day school year.</div>
+        </div>
+
+        <div class="held">
+          <b>Held at pack values:</b> primary take-up 90–100%, secondary take-up 85–90%, planning rate £2.871 (official £2.61 + 10%). Primary is carried from Document 1 (core + full-cost uplift).
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="hero">
+        <div class="htop">
+          <div>
+            <div class="eyebrow">Reception-to-18 — annual cost</div>
+            <div style="margin-top:8px"><div class="central"><span id="h-central">£4.67bn</span> <span class="cap">central</span></div></div>
+            <div style="margin-top:10px"><span class="rangepill" id="h-range">£4.24bn – £5.22bn</span></div>
+          </div>
+          <div class="scope">Primary + secondary + post-16, on one delivery-cost band. Mixed fiscal bases.</div>
+        </div>
+        <div class="envelope">
+          <div class="env-track"><div class="env-fill" id="env-fill"></div><div class="env-central" id="env-central"></div></div>
+          <div class="env-scale"><span>£0</span><span id="env-max">£5.5bn</span></div>
+          <div class="env-labels">
+            <div class="e"><div class="k">Low</div><div class="v" id="lab-low">£4.24bn</div></div>
+            <div class="e mid"><div class="k">Central</div><div class="v" id="lab-mid">£4.67bn</div></div>
+            <div class="e"><div class="k">High</div><div class="v" id="lab-high">£5.22bn</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="comp">
+        <div class="eyebrow">Composition</div><h3>How the ~£4.7bn is built</h3>
+        <div class="sc">Each bar stacks the three age-group components for that end of the range.</div>
+        <div class="barrow"><div class="blab"><span class="bn">Low case</span><span class="bt" id="bt-low"></span></div>
+          <div class="stack" id="stack-low"><div class="seg primary"></div><div class="seg secondary"></div><div class="seg post16"></div></div></div>
+        <div class="barrow"><div class="blab"><span class="bn">High case</span><span class="bt" id="bt-high"></span></div>
+          <div class="stack" id="stack-high"><div class="seg primary"></div><div class="seg secondary"></div><div class="seg post16"></div></div></div>
+        <div class="legend">
+          <div class="li"><span class="sw" style="background:var(--primary)"></span> Primary (core + uplift)</div>
+          <div class="li"><span class="sw" style="background:var(--secondary)"></span> Secondary / 11–16</div>
+          <div class="li"><span class="sw" style="background:var(--post16)"></span> Post-16 / FE</div>
+        </div>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <div><span class="dot" style="background:var(--primary)"></span><span class="cn">Primary (Doc 1)</span></div>
+          <div class="big" id="c-prim">£1.79bn</div><div class="rng" id="r-prim">£1.55 – £2.03bn</div>
+        </div>
+        <div class="card">
+          <div><span class="dot" style="background:var(--secondary)"></span><span class="cn">Secondary / 11–16</span></div>
+          <div class="big" id="c-sec">£2.38bn</div><div class="rng" id="r-sec">£2.29 – £2.49bn</div>
+        </div>
+        <div class="card">
+          <div><span class="dot" style="background:var(--post16)"></span><span class="cn">Post-16 / FE</span></div>
+          <div class="big" id="c-p16">£0.50bn</div><div class="rng" id="r-p16">£0.40 – £0.70bn</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="notes">
+    <b>Reading these figures.</b> This is a mixed-basis planning estimate, <b>not a fully net fiscal cost</b> — the age-group components rest on different fiscal and methodological bases and are combined for a planning total. <b>Primary</b> is carried from Document 1 (core + full-cost uplift). <b>Secondary</b> re-rates an England £1.5bn IFS residual from £2.41 to the chosen meal cost, plus 642,693 devolved pupils × cost × 190 days × take-up. <b>Post-16</b> = 1.27m England learners × 1.19 UK factor × meal cost × taught days × take-up. Aligning the price band across cohorts does not align the underlying fiscal bases. Defaults reproduce the pack (£4.24 / 4.67 / 5.22bn). Prototype — confirm any figure against the workbook.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const M=1e6;
+  const PUPILS=5.29*M, DP=190, PLAN=2.871, CORE={low:1300,central:1400,high:1500};
+  const SEC_RES=1500, SEC_IFS=2.41, SDEV=642693, SDD=190, SEC_TU={low:0.85,central:0.85,high:0.90};
+  const L=1.265718*M, PROXY=1.19;
+  const $=id=>document.getElementById(id);
+  const ids=["pLow","pHigh","p16Low","p16Cen","p16High","days"];
+  const DEFAULTS={pLow:3.15,pHigh:3.40,p16Low:50,p16Cen:60,p16High:80,days:170};
+  const fbn=m=>Math.abs(m)>=1000?"£"+(m/1000).toFixed(2)+"bn":"£"+Math.round(m)+"m";
+  const pct=(v,max)=>Math.max(0,Math.min(100,v/max*100));
+
+  function render(){
+    const pLo=Math.min(num("pLow"),num("pHigh")), pHi=Math.max(num("pLow"),num("pHigh")), pMid=(pLo+pHi)/2;
+    const days=num("days");
+    const tLo=num("p16Low")/100, tCe=num("p16Cen")/100, tHi=num("p16High")/100;
+
+    // primary (core + uplift; primary take-up held 90/100)
+    const uLo=Math.max(0,pLo-PLAN)*PUPILS*DP*0.90/M, uHi=Math.max(0,pHi-PLAN)*PUPILS*DP*1.00/M;
+    const primLo=CORE.low+uLo, primHi=CORE.high+uHi, primCe=CORE.central+(uLo+uHi)/2;
+    // secondary
+    const sec=(price,tu)=>SEC_RES*(price/SEC_IFS)+SDEV*price*SDD*tu/M;
+    const secLo=sec(pLo,SEC_TU.low), secCe=sec(pMid,SEC_TU.central), secHi=sec(pHi,SEC_TU.high);
+    // post-16
+    const p16=(price,tu)=>L*PROXY*price*days*tu/M;
+    const p16Lo=p16(pLo,tLo), p16Ce=p16(pMid,tCe), p16Hi=p16(pHi,tHi);
+    // totals
+    const totLo=primLo+secLo+p16Lo, totCe=primCe+secCe+p16Ce, totHi=primHi+secHi+p16Hi;
+
+    // readouts
+    $("v-price").textContent="£"+pLo.toFixed(2)+" – £"+pHi.toFixed(2);
+    $("v-mid").textContent=pMid.toFixed(3);
+    $("v-p16tu").textContent=num("p16Low")+"% · "+num("p16Cen")+"% · "+num("p16High")+"%";
+    $("v-days").textContent=days;
+
+    // hero + envelope
+    $("h-central").textContent=fbn(totCe);
+    $("h-range").textContent=fbn(totLo)+" – "+fbn(totHi);
+    const envMax=Math.ceil(totHi/500)*500;
+    $("env-max").textContent=fbn(envMax);
+    $("env-fill").style.left=pct(totLo,envMax)+"%"; $("env-fill").style.width=(pct(totHi,envMax)-pct(totLo,envMax))+"%";
+    $("env-central").style.left=pct(totCe,envMax)+"%";
+    $("lab-low").textContent=fbn(totLo); $("lab-mid").textContent=fbn(totCe); $("lab-high").textContent=fbn(totHi);
+
+    // composition
+    const cMax=totHi||1;
+    function stack(p,a,b,c){const el=$(p);el.children[0].style.width=pct(a,cMax)+"%";el.children[1].style.width=pct(b,cMax)+"%";el.children[2].style.width=pct(c,cMax)+"%";}
+    stack("stack-low",primLo,secLo,p16Lo); stack("stack-high",primHi,secHi,p16Hi);
+    $("bt-low").textContent=fbn(totLo); $("bt-high").textContent=fbn(totHi);
+
+    // component cards
+    $("c-prim").textContent=fbn(primCe); $("r-prim").textContent=fbn(primLo)+" – "+fbn(primHi);
+    $("c-sec").textContent=fbn(secCe);   $("r-sec").textContent=fbn(secLo)+" – "+fbn(secHi);
+    $("c-p16").textContent=fbn(p16Ce);   $("r-p16").textContent=fbn(p16Lo)+" – "+fbn(p16Hi);
+  }
+  function num(id){return parseFloat($(id).value);}
+  ids.forEach(id=>$(id).addEventListener("input",render));
+  $("reset").addEventListener("click",function(){for(const k in DEFAULTS){$(k).value=DEFAULTS[k];}render();});
+  render();
+})();
+</script>
+</body>
+</html>

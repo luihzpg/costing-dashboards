@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FSM Costing — Envelope Explorer</title>
+<style>
+  :root{
+    --paper:#EAEEF2;      /* cool ledger background, not cream */
+    --surface:#FFFFFF;
+    --line:#D3DBE4;
+    --line-soft:#E4EAF0;
+    --ink:#16233B;        /* deep navy ink */
+    --ink-2:#3C4C63;
+    --muted:#6A7A8E;
+    --core:#12356B;       /* institutional blue ramp */
+    --uplift:#3F70AE;
+    --breakfast:#93B4D6;
+    --brass:#A9761F;      /* warm signal — live central figure only */
+    --brass-soft:#F3E6CC;
+    --track:#DCE3EB;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-variant-numeric:tabular-nums;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  .eyebrow{
+    font-family:Georgia,"Times New Roman",serif;
+    text-transform:uppercase;
+    letter-spacing:.18em;
+    font-size:11px;
+    color:var(--muted);
+    font-weight:400;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 22px 64px}
+
+  /* Header */
+  header.masthead{
+    display:flex;justify-content:space-between;align-items:flex-end;gap:20px;
+    border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:6px;
+  }
+  header.masthead h1{
+    font-size:26px;font-weight:800;letter-spacing:-.02em;margin:6px 0 4px;line-height:1.1;
+  }
+  header.masthead p.sub{margin:0;color:var(--ink-2);font-size:13.5px;max-width:560px}
+  .prov{margin-top:14px;color:var(--muted);font-size:11.5px;font-family:Georgia,serif;font-style:italic}
+  button.reset{
+    font-family:inherit;font-size:12px;font-weight:600;color:var(--ink);
+    background:var(--surface);border:1px solid var(--line);border-radius:2px;
+    padding:9px 13px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s;
+  }
+  button.reset:hover{background:var(--brass-soft);border-color:var(--brass)}
+  button.reset:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+  /* Layout */
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:22px;margin-top:22px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:3px}
+  .panel .phead{padding:14px 16px 10px;border-bottom:1px solid var(--line-soft)}
+  .panel .phead h2{font-size:14px;font-weight:700;margin:5px 0 2px}
+  .panel .phead .note{font-size:11.5px;color:var(--muted)}
+  .panel .pbody{padding:6px 16px 16px}
+
+  /* Controls */
+  .ctrl{padding:13px 0;border-bottom:1px solid var(--line-soft)}
+  .ctrl:last-child{border-bottom:0}
+  .ctrl .lab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+  .ctrl .lab .name{font-size:12.5px;font-weight:600;color:var(--ink)}
+  .ctrl .lab .val{font-size:12.5px;font-weight:700;color:var(--core);font-variant-numeric:tabular-nums}
+  .range-row{display:flex;align-items:center;gap:9px}
+  .range-row .tag{font-size:10.5px;color:var(--muted);width:34px;flex:none}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;height:3px;background:var(--track);border-radius:3px;flex:1;margin:8px 0;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--surface);border:2px solid var(--core);cursor:pointer;transition:transform .1s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--surface);border:2px solid var(--core);cursor:pointer}
+  input[type=range]:focus-visible{outline:2px solid var(--brass);outline-offset:4px;border-radius:6px}
+  .sub-note{font-size:11px;color:var(--muted);margin-top:7px}
+  .toggle{display:flex;align-items:center;gap:9px;font-size:12.5px;font-weight:600;cursor:pointer;user-select:none}
+  .toggle input{width:16px;height:16px;accent-color:var(--core);cursor:pointer}
+
+  /* Output hero */
+  .hero{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:20px 22px;margin-bottom:18px}
+  .hero .htop{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .hero .head-figs{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .hero .central{font-size:40px;font-weight:800;letter-spacing:-.03em;color:var(--brass);line-height:1;transition:color .2s}
+  .hero .central .cap{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0}
+  .hero .rangepill{font-size:13px;color:var(--ink-2);font-weight:600;background:var(--paper);border:1px solid var(--line-soft);border-radius:100px;padding:5px 12px}
+  .hero .scope{text-align:right;font-size:11.5px;color:var(--muted);max-width:220px}
+
+  /* Envelope bar (signature) */
+  .envelope{margin-top:22px}
+  .env-track{position:relative;height:34px;background:var(--track);border-radius:3px;overflow:hidden}
+  .env-fill{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,var(--uplift),var(--core));opacity:.9;transition:left .35s cubic-bezier(.4,0,.2,1),width .35s cubic-bezier(.4,0,.2,1)}
+  .env-central{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--brass);transition:left .35s cubic-bezier(.4,0,.2,1)}
+  .env-central::after{content:"";position:absolute;top:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--brass)}
+  .env-scale{display:flex;justify-content:space-between;margin-top:6px;font-size:10.5px;color:var(--muted)}
+  .env-labels{display:flex;justify-content:space-between;margin-top:10px}
+  .env-labels .e{text-align:center}
+  .env-labels .e .k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:Georgia,serif}
+  .env-labels .e .v{font-size:15px;font-weight:700;color:var(--ink)}
+  .env-labels .e.mid .v{color:var(--brass)}
+
+  /* Composition bars */
+  .comp{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:18px 22px;margin-bottom:18px}
+  .comp h3, .ctx h3{font-size:13px;font-weight:700;margin:2px 0 3px}
+  .comp .sc{font-size:11.5px;color:var(--muted);margin-bottom:16px}
+  .barrow{margin:14px 0}
+  .barrow .blab{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}
+  .barrow .blab .bn{font-weight:600;color:var(--ink-2)}
+  .barrow .blab .bt{font-weight:700}
+  .stack{display:flex;height:24px;border-radius:3px;overflow:hidden;background:var(--track)}
+  .seg{height:100%;transition:width .35s cubic-bezier(.4,0,.2,1);min-width:0}
+  .seg.core{background:var(--core)}
+  .seg.uplift{background:var(--uplift)}
+  .seg.breakfast{background:var(--breakfast)}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line-soft)}
+  .legend .li{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-2)}
+  .legend .sw{width:11px;height:11px;border-radius:2px;flex:none}
+
+  /* Context cards */
+  .ctx{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:560px){.ctx{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:16px 18px}
+  .card .big{font-size:27px;font-weight:800;letter-spacing:-.02em;margin:6px 0 2px}
+  .card .rng{font-size:12px;color:var(--ink-2);font-weight:600}
+  .card .cnote{font-size:11px;color:var(--muted);margin-top:9px;padding-top:9px;border-top:1px solid var(--line-soft)}
+
+  footer.notes{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);line-height:1.6}
+  footer.notes b{color:var(--ink-2);font-weight:600}
+  .flag{display:inline-block;background:var(--brass-soft);color:var(--brass);font-weight:700;font-size:10px;letter-spacing:.04em;padding:2px 7px;border-radius:100px;text-transform:uppercase}
+
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div>
+      <div class="eyebrow">Right to Food · FSM policy-costing pack</div>
+      <h1>Free School Meals — Envelope Explorer</h1>
+      <p class="sub">Flex the take-up ranges and per-meal price bands and watch the annual cost envelope respond. Everything recalculates on the pack's own formulas.</p>
+    </div>
+    <button class="reset" id="reset" type="button">Reset to pack defaults</button>
+  </header>
+  <div class="prov">Primary lunch (Document 1). Core is an IFS-anchored additional-cost estimate held fixed; the full-cost uplift and breakfast package respond to your inputs.</div>
+
+  <div class="grid">
+
+    <!-- ============ CONTROLS ============ -->
+    <div class="panel">
+      <div class="phead">
+        <div class="eyebrow">Assumptions</div>
+        <h2>What would you like to flex?</h2>
+        <div class="note">Ranges show a low and a high assumption; the envelope brackets them.</div>
+      </div>
+      <div class="pbody">
+
+        <div class="ctrl">
+          <div class="lab"><span class="name">Per-meal planning uplift</span><span class="val" id="v-uplift">10% · £2.871</span></div>
+          <input type="range" id="upliftPct" min="0" max="25" step="1" value="10" aria-label="Per-meal planning uplift percent">
+          <div class="sub-note">Applied to the official £2.61 rate. A higher rate narrows the gap to delivery cost, shrinking the uplift.</div>
+        </div>
+
+        <div class="ctrl">
+          <div class="lab"><span class="name">Delivery-cost band (per meal)</span><span class="val" id="v-delivery">£3.15 – £3.40</span></div>
+          <div class="range-row"><span class="tag">Low</span><input type="range" id="delLow" min="2.60" max="4.00" step="0.01" value="3.15" aria-label="Delivery cost low"></div>
+          <div class="range-row"><span class="tag">High</span><input type="range" id="delHigh" min="2.60" max="4.00" step="0.01" value="3.40" aria-label="Delivery cost high"></div>
+          <div class="sub-note">Modelled real cost of a compliant meal (£3.15–£3.40 in the pack).</div>
+        </div>
+
+        <div class="ctrl">
+          <div class="lab"><span class="name">Lunch take-up range</span><span class="val" id="v-takeup">90% – 100%</span></div>
+          <div class="range-row"><span class="tag">Low</span><input type="range" id="tuLow" min="50" max="100" step="1" value="90" aria-label="Lunch take-up low"></div>
+          <div class="range-row"><span class="tag">High</span><input type="range" id="tuHigh" min="50" max="100" step="1" value="100" aria-label="Lunch take-up high"></div>
+          <div class="sub-note">Share of pupils taking a meal. Drives how far each penny of rate scales.</div>
+        </div>
+
+        <div class="ctrl">
+          <label class="toggle"><input type="checkbox" id="bfOn" checked> Include breakfast package</label>
+          <div id="bfControls">
+            <div class="lab" style="margin-top:12px"><span class="name">Breakfast take-up range</span><span class="val" id="v-bftu">20% – 40%</span></div>
+            <div class="range-row"><span class="tag">Low</span><input type="range" id="bfLow" min="10" max="60" step="1" value="20" aria-label="Breakfast take-up low"></div>
+            <div class="range-row"><span class="tag">High</span><input type="range" id="bfHigh" min="10" max="60" step="1" value="40" aria-label="Breakfast take-up high"></div>
+            <div class="lab" style="margin-top:12px"><span class="name">Cost per school / day</span><span class="val" id="v-school">£25</span></div>
+            <input type="range" id="rSchool" min="0" max="50" step="1" value="25" aria-label="Cost per school per day">
+            <div class="lab" style="margin-top:10px"><span class="name">Food per attendee / day</span><span class="val" id="v-att">£1.00</span></div>
+            <input type="range" id="rAtt" min="0" max="3" step="0.05" value="1" aria-label="Food per attendee per day">
+            <div class="sub-note">The £25 is fixed per school (opening cost); the food scales with take-up.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ============ OUTPUTS ============ -->
+    <div>
+
+      <div class="hero">
+        <div class="htop">
+          <div>
+            <div class="eyebrow">Primary package — annual cost</div>
+            <div class="head-figs" style="margin-top:8px">
+              <div class="central"><span id="h-central">£1.79bn</span> <span class="cap">central</span></div>
+            </div>
+            <div style="margin-top:10px"><span class="rangepill" id="h-range">£1.55bn – £2.28bn</span></div>
+          </div>
+          <div class="scope" id="h-scope">Core + full-cost uplift + breakfast, net of existing Welsh provision.</div>
+        </div>
+
+        <div class="envelope">
+          <div class="env-track">
+            <div class="env-fill" id="env-fill"></div>
+            <div class="env-central" id="env-central"></div>
+          </div>
+          <div class="env-scale"><span>£0</span><span id="env-max">£2.5bn</span></div>
+          <div class="env-labels">
+            <div class="e"><div class="k">Low</div><div class="v" id="lab-low">£1.55bn</div></div>
+            <div class="e mid"><div class="k">Central</div><div class="v" id="lab-mid">£1.79bn</div></div>
+            <div class="e"><div class="k">High</div><div class="v" id="lab-high">£2.28bn</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="comp">
+        <div class="eyebrow">Composition</div>
+        <h3>How the envelope is built</h3>
+        <div class="sc">Each bar stacks the components for that end of the range.</div>
+
+        <div class="barrow">
+          <div class="blab"><span class="bn">Low case</span><span class="bt" id="bt-low">£1.55bn</span></div>
+          <div class="stack" id="stack-low">
+            <div class="seg core"></div><div class="seg uplift"></div><div class="seg breakfast"></div>
+          </div>
+        </div>
+        <div class="barrow">
+          <div class="blab"><span class="bn">High case</span><span class="bt" id="bt-high">£2.28bn</span></div>
+          <div class="stack" id="stack-high">
+            <div class="seg core"></div><div class="seg uplift"></div><div class="seg breakfast"></div>
+          </div>
+        </div>
+
+        <div class="legend">
+          <div class="li"><span class="sw" style="background:var(--core)"></span> Core lunch <span id="lg-core" style="color:var(--muted)"></span></div>
+          <div class="li"><span class="sw" style="background:var(--uplift)"></span> Full-cost uplift <span id="lg-uplift" style="color:var(--muted)"></span></div>
+          <div class="li"><span class="sw" style="background:var(--breakfast)"></span> Breakfast <span id="lg-bf" style="color:var(--muted)"></span></div>
+        </div>
+      </div>
+
+      <div class="ctx">
+        <div class="card">
+          <div class="eyebrow">Wider pack — for context</div>
+          <h3 style="margin-top:6px">Reception-to-18 total</h3>
+          <div class="big" id="r18-central">£4.67bn</div>
+          <div class="rng" id="r18-range">£4.24bn – £5.22bn</div>
+          <div class="cnote"><span class="flag">primary flexes</span> Secondary (£2.38bn) and post-16 (£0.50bn) held at pack central.</div>
+        </div>
+        <div class="card">
+          <div class="eyebrow">Wider pack — for context</div>
+          <h3 style="margin-top:6px">HAF holiday offer</h3>
+          <div class="big">£2.0bn</div>
+          <div class="rng">£1.8bn – £2.1bn · 40% stress £2.5bn</div>
+          <div class="cnote">Reference only — driven by separate assumptions (Document 3), not the levers above.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer class="notes">
+    <b>Reading these figures.</b> They are planning estimates on a mixed basis, not a fully net fiscal cost. The <b>core</b> lunch figure (£1.3–1.5bn) is an IFS-anchored estimate of the <i>additional</i> cost over existing provision and is held fixed — it is not recomputed from take-up, because recomputing gross pupil numbers would double-count meals already funded. The <b>full-cost uplift</b> = (delivery price − planning rate) × ≈5.29m pupils × 190 days × take-up. The <b>breakfast package</b> = (20,700 schools × £/school × 190) + (pupils × take-up × £/attendee × 190), less ≈£15m existing Welsh provision. Default sliders reproduce the pack's published figures (core £1.4bn, uplift £250–530m, breakfast £300–500m, Reception-to-18 ≈£4.7bn). Prototype for exploration — confirm any figure against the workbook before use.
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const M = 1_000_000;
+  // ---- Fixed model anchors (from Doc1/Doc2 workbook) ----
+  const PUPILS = 5.29 * M;        // primary pupils used in the model's levers
+  const DAYS = 190;
+  const SCHOOLS = 20700;
+  const OFFICIAL_RATE = 2.61;
+  const CORE = { low:1300, central:1400, high:1500 };        // £m, published planning band (anchor)
+  const SECONDARY = { low:2287.5, central:2378.3, high:2489.8 }; // £m (held at central for context)
+  const POST16   = { low:403.3,  central:503.1,  high:696.5 };   // £m
+  const WELSH_BF = 15;            // £m breakfast deduction
+
+  const $ = id => document.getElementById(id);
+  const ids = ["upliftPct","delLow","delHigh","tuLow","tuHigh","bfOn","bfLow","bfHigh","rSchool","rAtt"];
+  const DEFAULTS = {upliftPct:10,delLow:3.15,delHigh:3.40,tuLow:90,tuHigh:100,bfOn:true,bfLow:20,bfHigh:40,rSchool:25,rAtt:1};
+
+  // ---- formatters ----
+  function fbn(m){ // £m -> "£X.XXbn" or "£XXXm"
+    if(Math.abs(m) >= 1000) return "£"+(m/1000).toFixed(2)+"bn";
+    return "£"+Math.round(m)+"m";
+  }
+  function frate(x){ return "£"+x.toFixed(3).replace(/0$/,''); }
+
+  function num(id){ const el=$(id); return el.type==="checkbox"?el.checked:parseFloat(el.value); }
+
+  function compute(){
+    const upliftPct = num("upliftPct");
+    const planRate = OFFICIAL_RATE * (1 + upliftPct/100);
+    // price band + take-up range (robust to inverted sliders)
+    const dLo = Math.min(num("delLow"),num("delHigh")), dHi = Math.max(num("delLow"),num("delHigh"));
+    const tLo = Math.min(num("tuLow"),num("tuHigh"))/100, tHi = Math.max(num("tuLow"),num("tuHigh"))/100;
+
+    // Full-cost uplift (£m): (price - planRate) * pupils * days * take-up
+    const upLow  = Math.max(0, dLo - planRate) * PUPILS * DAYS * tLo / M;
+    const upHigh = Math.max(0, dHi - planRate) * PUPILS * DAYS * tHi / M;
+    const upCen  = (upLow + upHigh) / 2;
+
+    // Breakfast (£m)
+    const bfOn = num("bfOn");
+    let bfLow=0, bfHigh=0, bfCen=0, flat=0;
+    if(bfOn){
+      flat = SCHOOLS * num("rSchool") * DAYS / M;
+      const bLo = Math.min(num("bfLow"),num("bfHigh"))/100, bHi = Math.max(num("bfLow"),num("bfHigh"))/100;
+      const att = num("rAtt");
+      const pLow = PUPILS * bLo * att * DAYS / M, pHigh = PUPILS * bHi * att * DAYS / M;
+      bfLow  = flat + pLow - WELSH_BF;
+      bfHigh = flat + pHigh - WELSH_BF;
+      bfCen  = (bfLow + bfHigh)/2;
+    }
+
+    // Primary full delivery = core + uplift
+    const fdLow = CORE.low + upLow, fdHigh = CORE.high + upHigh, fdCen = CORE.central + upCen;
+    // Total primary package (+ breakfast)
+    const totLow = fdLow + bfLow, totHigh = fdHigh + bfHigh, totCen = fdCen + bfCen;
+
+    // Reception-to-18 (primary flexes, older cohorts fixed)
+    const r18Low = fdLow + SECONDARY.low + POST16.low;
+    const r18Cen = fdCen + SECONDARY.central + POST16.central;
+    const r18High = fdHigh + SECONDARY.high + POST16.high;
+
+    return {planRate,upLow,upHigh,upCen,bfLow,bfHigh,bfCen,bfOn,
+            coreLow:CORE.low,coreHigh:CORE.high,coreCen:CORE.central,
+            totLow,totHigh,totCen,r18Low,r18Cen,r18High};
+  }
+
+  function pct(v,max){ return Math.max(0,Math.min(100, v/max*100)); }
+
+  function render(){
+    const r = compute();
+
+    // readouts
+    $("v-uplift").textContent = num("upliftPct")+"% · "+frate(r.planRate);
+    $("v-delivery").textContent = "£"+Math.min(num("delLow"),num("delHigh")).toFixed(2)+" – £"+Math.max(num("delLow"),num("delHigh")).toFixed(2);
+    $("v-takeup").textContent = Math.min(num("tuLow"),num("tuHigh"))+"% – "+Math.max(num("tuLow"),num("tuHigh"))+"%";
+    $("v-bftu").textContent = Math.min(num("bfLow"),num("bfHigh"))+"% – "+Math.max(num("bfLow"),num("bfHigh"))+"%";
+    $("v-school").textContent = "£"+num("rSchool");
+    $("v-att").textContent = "£"+num("rAtt").toFixed(2);
+    $("bfControls").style.opacity = r.bfOn ? "1" : ".4";
+    $("bfControls").style.pointerEvents = r.bfOn ? "auto" : "none";
+
+    // hero
+    $("h-central").textContent = fbn(r.totCen);
+    $("h-range").textContent = fbn(r.totLow)+" – "+fbn(r.totHigh);
+    $("h-scope").textContent = r.bfOn
+      ? "Core + full-cost uplift + breakfast, net of existing Welsh provision."
+      : "Core + full-cost uplift (breakfast excluded).";
+
+    // envelope bar
+    const envMax = Math.ceil(r.totHigh/250)*250;
+    $("env-max").textContent = fbn(envMax);
+    $("env-fill").style.left = pct(r.totLow,envMax)+"%";
+    $("env-fill").style.width = (pct(r.totHigh,envMax)-pct(r.totLow,envMax))+"%";
+    $("env-central").style.left = pct(r.totCen,envMax)+"%";
+    $("lab-low").textContent = fbn(r.totLow);
+    $("lab-mid").textContent = fbn(r.totCen);
+    $("lab-high").textContent = fbn(r.totHigh);
+
+    // composition bars (scaled to totHigh)
+    const cMax = r.totHigh || 1;
+    function stack(prefix,core,uplift,bf){
+      const el = $(prefix);
+      el.children[0].style.width = pct(core,cMax)+"%";
+      el.children[1].style.width = pct(uplift,cMax)+"%";
+      el.children[2].style.width = pct(bf,cMax)+"%";
+    }
+    stack("stack-low", r.coreLow, r.upLow, r.bfLow);
+    stack("stack-high", r.coreHigh, r.upHigh, r.bfHigh);
+    $("bt-low").textContent = fbn(r.totLow);
+    $("bt-high").textContent = fbn(r.totHigh);
+    $("lg-core").textContent = "· "+fbn(r.coreLow)+"–"+fbn(r.coreHigh);
+    $("lg-uplift").textContent = "· "+fbn(r.upLow)+"–"+fbn(r.upHigh);
+    $("lg-bf").textContent = r.bfOn ? "· "+fbn(r.bfLow)+"–"+fbn(r.bfHigh) : "· excluded";
+
+    // context
+    $("r18-central").textContent = fbn(r.r18Cen);
+    $("r18-range").textContent = fbn(r.r18Low)+" – "+fbn(r.r18High);
+  }
+
+  ids.forEach(id => $(id).addEventListener("input", render));
+  $("reset").addEventListener("click", function(){
+    for(const k in DEFAULTS){ const el=$(k); if(el.type==="checkbox") el.checked=DEFAULTS[k]; else el.value=DEFAULTS[k]; }
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

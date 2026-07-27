@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doc 3 — HAF Cost Explorer</title>
+<style>
+  :root{
+    --paper:#EAEEF2;--surface:#FFFFFF;--line:#D3DBE4;--line-soft:#E4EAF0;
+    --ink:#16233B;--ink-2:#3C4C63;--muted:#6A7A8E;
+    --gross:#12356B;--net:#3F70AE;--uk:#A9761F;--stress:#B5532A;
+    --brass:#A9761F;--brass-soft:#F3E6CC;--track:#DCE3EB;
+  }
+  *{box-sizing:border-box}html,body{margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .eyebrow{font-family:Georgia,"Times New Roman",serif;text-transform:uppercase;letter-spacing:.18em;font-size:11px;color:var(--muted);font-weight:400}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 22px 64px}
+  header.masthead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:6px}
+  header.masthead h1{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:6px 0 4px;line-height:1.1}
+  header.masthead p.sub{margin:0;color:var(--ink-2);font-size:13.5px;max-width:580px}
+  .prov{margin-top:14px;color:var(--muted);font-size:11.5px;font-family:Georgia,serif;font-style:italic}
+  button.reset{font-family:inherit;font-size:12px;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:2px;padding:9px 13px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+  button.reset:hover{background:var(--brass-soft);border-color:var(--brass)}
+  button.reset:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:22px;margin-top:22px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:3px}
+  .panel .phead{padding:14px 16px 10px;border-bottom:1px solid var(--line-soft)}
+  .panel .phead h2{font-size:14px;font-weight:700;margin:5px 0 2px}
+  .panel .phead .note{font-size:11.5px;color:var(--muted)}
+  .panel .pbody{padding:6px 16px 16px}
+  .grouplab{font-family:Georgia,serif;text-transform:uppercase;letter-spacing:.14em;font-size:10px;color:var(--muted);margin:16px 0 2px;padding-top:12px;border-top:1px solid var(--line-soft)}
+  .grouplab.first{border-top:0;padding-top:2px;margin-top:4px}
+  .ctrl{padding:10px 0}
+  .ctrl .lab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+  .ctrl .lab .name{font-size:12.5px;font-weight:600;color:var(--ink)}
+  .ctrl .lab .val{font-size:12.5px;font-weight:700;color:var(--gross)}
+  .range-row{display:flex;align-items:center;gap:9px}
+  .range-row .tag{font-size:10.5px;color:var(--muted);width:52px;flex:none}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:3px;background:var(--track);border-radius:3px;flex:1;margin:7px 0;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:15px;height:15px;border-radius:50%;background:var(--surface);border:2px solid var(--gross);cursor:pointer;transition:transform .1s}
+  input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--surface);border:2px solid var(--gross);cursor:pointer}
+  input[type=range]:focus-visible{outline:2px solid var(--brass);outline-offset:4px;border-radius:6px}
+  .sub-note{font-size:11px;color:var(--muted);margin-top:6px}
+  .toggle{display:flex;align-items:center;gap:9px;font-size:12.5px;font-weight:600;cursor:pointer;user-select:none;margin-top:6px}
+  .toggle input{width:16px;height:16px;accent-color:var(--gross);cursor:pointer}
+  .hero{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:20px 22px;margin-bottom:18px}
+  .hero .htop{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .hero .central{font-size:40px;font-weight:800;letter-spacing:-.03em;color:var(--uk);line-height:1;transition:color .2s}
+  .hero .central .cap{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0}
+  .hero .rangepill{font-size:13px;color:var(--ink-2);font-weight:600;background:var(--paper);border:1px solid var(--line-soft);border-radius:100px;padding:5px 12px}
+  .hero .scope{text-align:right;font-size:11.5px;color:var(--muted);max-width:230px}
+  .envelope{margin-top:24px}
+  .env-track{position:relative;height:34px;background:var(--track);border-radius:3px;overflow:visible}
+  .env-fill{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,var(--net),var(--gross));opacity:.9;border-radius:3px 0 0 3px;transition:left .35s cubic-bezier(.4,0,.2,1),width .35s cubic-bezier(.4,0,.2,1)}
+  .env-central{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--uk);transition:left .35s cubic-bezier(.4,0,.2,1)}
+  .env-central::after{content:"";position:absolute;top:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--uk)}
+  .env-stress{position:absolute;top:-8px;bottom:-8px;width:0;border-left:2px dashed var(--stress);transition:left .35s cubic-bezier(.4,0,.2,1)}
+  .env-stress .tag{position:absolute;top:-16px;left:6px;font-size:9.5px;color:var(--stress);white-space:nowrap;font-weight:700}
+  .env-scale{display:flex;justify-content:space-between;margin-top:8px;font-size:10.5px;color:var(--muted)}
+  .env-labels{display:flex;justify-content:space-between;margin-top:12px}
+  .env-labels .e{text-align:center}
+  .env-labels .e .k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:Georgia,serif}
+  .env-labels .e .v{font-size:15px;font-weight:700;color:var(--ink)}
+  .env-labels .e.mid .v{color:var(--uk)}
+  .comp{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:18px 22px;margin-bottom:18px}
+  .comp h3{font-size:13px;font-weight:700;margin:2px 0 3px}
+  .comp .sc{font-size:11.5px;color:var(--muted);margin-bottom:16px}
+  .barrow{margin:13px 0}
+  .barrow .blab{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}
+  .barrow .blab .bn{font-weight:600;color:var(--ink-2)}
+  .barrow .blab .bt{font-weight:700}
+  .bar{height:22px;border-radius:3px;background:var(--track);overflow:hidden}
+  .bar span{display:block;height:100%;transition:width .35s cubic-bezier(.4,0,.2,1)}
+  .bar.g span{background:var(--gross)}.bar.n span{background:var(--net)}.bar.u span{background:var(--uk)}
+  .stepnote{font-size:11px;color:var(--muted);margin:3px 0 0;padding-left:2px}
+  .ctx{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:560px){.ctx{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:16px 18px}
+  .card .big{font-size:27px;font-weight:800;letter-spacing:-.02em;margin:6px 0 2px}
+  .card.stress .big{color:var(--stress)}
+  .card .rng{font-size:12px;color:var(--ink-2);font-weight:600}
+  .card .cnote{font-size:11px;color:var(--muted);margin-top:9px;padding-top:9px;border-top:1px solid var(--line-soft)}
+  footer.notes{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);line-height:1.6}
+  footer.notes b{color:var(--ink-2);font-weight:600}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <div>
+      <div class="eyebrow">Right to Food · FSM pack · Document 3</div>
+      <h1>Holiday Activities &amp; Food (HAF) — Cost Explorer</h1>
+      <p class="sub">A minimum-equivalent 24-day holiday offer, priced as a scenario range. Flex take-up and the per-day cost and the UK envelope recalculates.</p>
+    </div>
+    <button class="reset" id="reset" type="button">Reset to pack defaults</button>
+  </header>
+  <div class="prov">Scenario-based planning estimates, not forecasts and carrying no probability weighting. England is costed first, the existing £200m HAF baseline deducted, then scaled to the UK.</div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="phead"><div class="eyebrow">Assumptions</div><h2>What would you like to flex?</h2><div class="note">Central sits between low and high; the 40% case is a stress test, not the plan.</div></div>
+      <div class="pbody">
+
+        <div class="grouplab first">Participation</div>
+        <div class="ctrl">
+          <div class="lab"><span class="name">Take-up range</span><span class="val" id="v-tu">30% · 33% · 35%</span></div>
+          <div class="range-row"><span class="tag">Low</span><input type="range" id="tuLow" min="10" max="60" step="1" value="30" aria-label="Take-up low"></div>
+          <div class="range-row"><span class="tag">Central</span><input type="range" id="tuCen" min="10" max="60" step="1" value="33" aria-label="Take-up central"></div>
+          <div class="range-row"><span class="tag">High</span><input type="range" id="tuHigh" min="10" max="60" step="1" value="35" aria-label="Take-up high"></div>
+        </div>
+        <div class="ctrl">
+          <div class="lab"><span class="name">Stress-case take-up</span><span class="val" id="v-stress">40%</span></div>
+          <input type="range" id="tuStress" min="30" max="60" step="1" value="40" aria-label="Stress take-up">
+          <div class="sub-note">Shown as a separate marker — a robustness test, never the central figure.</div>
+        </div>
+
+        <div class="grouplab">Per-day offer</div>
+        <div class="ctrl">
+          <div class="lab"><span class="name">Entitlement days / year</span><span class="val" id="v-days">24</span></div>
+          <input type="range" id="days" min="4" max="40" step="1" value="24" aria-label="Entitlement days">
+        </div>
+        <div class="ctrl">
+          <div class="lab"><span class="name">Activity per place / day</span><span class="val" id="v-act">£25</span></div>
+          <input type="range" id="act" min="0" max="45" step="1" value="25" aria-label="Activity per day">
+        </div>
+        <div class="ctrl">
+          <div class="lab"><span class="name">Food per place / day</span><span class="val" id="v-food">£5</span></div>
+          <input type="range" id="food" min="0" max="15" step="1" value="5" aria-label="Food per day">
+          <div class="sub-note">Together these make the £30 place-day cost (£720 a year at 24 days).</div>
+        </div>
+
+        <div class="grouplab">Scope &amp; scaling</div>
+        <div class="ctrl">
+          <div class="lab"><span class="name">Eligible population</span><span class="val" id="v-pop">7.90m</span></div>
+          <input type="range" id="pop" min="2" max="9" step="0.1" value="7.9" aria-label="Eligible population millions">
+        </div>
+        <div class="ctrl">
+          <div class="lab"><span class="name">Existing England HAF baseline</span><span class="val" id="v-base">£200m</span></div>
+          <input type="range" id="base" min="0" max="400" step="10" value="200" aria-label="England HAF baseline">
+        </div>
+        <div class="ctrl">
+          <div class="lab"><span class="name">England-to-UK gross-up</span><span class="val" id="v-fac">×1.19</span></div>
+          <input type="range" id="fac" min="1.00" max="1.40" step="0.01" value="1.19" aria-label="UK gross-up factor">
+          <label class="toggle"><input type="checkbox" id="after"> Deduct baseline <em>after</em> gross-up</label>
+          <div class="sub-note" id="order-note">Pack deducts before scaling; after would add ~£38m.</div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="hero">
+        <div class="htop">
+          <div>
+            <div class="eyebrow">HAF offer — UK annual additional cost</div>
+            <div style="margin-top:8px"><div class="central"><span id="h-central">£2.0bn</span> <span class="cap">central</span></div></div>
+            <div style="margin-top:10px"><span class="rangepill" id="h-range">£1.8bn – £2.1bn</span></div>
+          </div>
+          <div class="scope">Net of the existing £200m England HAF baseline, scaled to the UK.</div>
+        </div>
+        <div class="envelope">
+          <div class="env-track">
+            <div class="env-fill" id="env-fill"></div>
+            <div class="env-central" id="env-central"></div>
+            <div class="env-stress" id="env-stress"><span class="tag" id="stress-tag">40% stress</span></div>
+          </div>
+          <div class="env-scale"><span>£0</span><span id="env-max">£2.5bn</span></div>
+          <div class="env-labels">
+            <div class="e"><div class="k">Low</div><div class="v" id="lab-low">£1.8bn</div></div>
+            <div class="e mid"><div class="k">Central</div><div class="v" id="lab-mid">£2.0bn</div></div>
+            <div class="e"><div class="k">High</div><div class="v" id="lab-high">£2.1bn</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="comp">
+        <div class="eyebrow">How the central figure is built</div><h3>England first, then scaled to the UK</h3>
+        <div class="sc">At the central take-up. Each bar is a step in the calculation.</div>
+        <div class="barrow"><div class="blab"><span class="bn">England gross</span><span class="bt" id="bt-gross"></span></div><div class="bar g"><span id="b-gross"></span></div>
+          <div class="stepnote" id="n-gross"></div></div>
+        <div class="barrow"><div class="blab"><span class="bn">England net (after baseline)</span><span class="bt" id="bt-net"></span></div><div class="bar n"><span id="b-net"></span></div>
+          <div class="stepnote" id="n-net"></div></div>
+        <div class="barrow"><div class="blab"><span class="bn">UK total (after gross-up)</span><span class="bt" id="bt-uk"></span></div><div class="bar u"><span id="b-uk"></span></div>
+          <div class="stepnote" id="n-uk"></div></div>
+      </div>
+
+      <div class="ctx">
+        <div class="card stress">
+          <div class="eyebrow">Robustness test</div><h3 style="margin-top:6px">40% take-up — stress case</h3>
+          <div class="big" id="c-stress">£2.5bn</div>
+          <div class="rng">Not the central plan — an upper bound only.</div>
+          <div class="cnote">Provided so the range is not read as a confidence interval.</div>
+        </div>
+        <div class="card">
+          <div class="eyebrow">Sensitivity</div><h3 style="margin-top:6px">Each 5pp of take-up</h3>
+          <div class="big" id="c-sens">±£338m</div>
+          <div class="rng">Change in UK cost per 5-point move in participation.</div>
+          <div class="cnote">Take-up is the single largest driver of the range.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="notes">
+    <b>Reading these figures.</b> HAF is a holiday-provision scheme, not a term-time free school meals scheme — the numbers are planning <i>scenarios</i>, not forecasts, and the range carries no probability weighting. <b>UK cost</b> = (eligible population × take-up × days × per-day cost − existing England HAF baseline) × England-to-UK gross-up. The <b>£30</b> place-day cost already covers both the activity place and the meal; food is not an extra cost on top. There is no published national rate — £25 activity and £5 food are indicative assumptions. Deducting the £200m baseline before scaling assumes non-England provision exists in proportion to England's; deducting after would add ~£38m. Defaults reproduce the pack (£1.8–2.1bn, central £2.0bn, 40% stress £2.5bn). Prototype — confirm any figure against the workbook.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $=id=>document.getElementById(id);
+  const ids=["tuLow","tuCen","tuHigh","tuStress","days","act","food","pop","base","fac","after"];
+  const DEFAULTS={tuLow:30,tuCen:33,tuHigh:35,tuStress:40,days:24,act:25,food:5,pop:7.9,base:200,fac:1.19,after:false};
+  const num=id=>{const el=$(id);return el.type==="checkbox"?el.checked:parseFloat(el.value);};
+  const fbn=m=>Math.abs(m)>=1000?"£"+(m/1000).toFixed(1)+"bn":"£"+Math.round(m)+"m"; // HAF: 1 dp
+  const pct=(v,max)=>Math.max(0,Math.min(100,v/max*100));
+
+  function ukCost(tPct){
+    const pop=num("pop")*1e6, t=tPct/100, perChild=num("days")*(num("act")+num("food"));
+    const gross=pop*t*perChild/1e6;                 // £m
+    const base=num("base");
+    const fac=num("fac");
+    const uk = num("after") ? (gross*fac - base) : ((gross-base)*fac);
+    return {gross, net:gross-base, uk};
+  }
+
+  function render(){
+    // keep central within [low,high] visually if user drags past
+    const tl=num("tuLow"), tc=num("tuCen"), th=num("tuHigh");
+    $("v-tu").textContent=tl+"% · "+tc+"% · "+th+"%";
+    $("v-stress").textContent=num("tuStress")+"%";
+    $("v-days").textContent=num("days");
+    $("v-act").textContent="£"+num("act");
+    $("v-food").textContent="£"+num("food");
+    $("v-pop").textContent=num("pop").toFixed(2)+"m";
+    $("v-base").textContent="£"+num("base")+"m";
+    $("v-fac").textContent="×"+num("fac").toFixed(2);
+    $("order-note").textContent = num("after")
+      ? "Deducting after scaling (adds ~£38m vs the pack's before-scaling method)."
+      : "Pack deducts before scaling; after would add ~£38m.";
+
+    const lo=ukCost(tl).uk, ce=ukCost(tc).uk, hi=ukCost(th).uk, st=ukCost(num("tuStress")).uk;
+    const loA=Math.min(lo,hi), hiA=Math.max(lo,hi);
+
+    $("h-central").textContent=fbn(ce);
+    $("h-range").textContent=fbn(loA)+" – "+fbn(hiA);
+
+    const envMax=Math.ceil(Math.max(hiA,st,ce)/250)*250;
+    $("env-max").textContent=fbn(envMax);
+    $("env-fill").style.left=pct(loA,envMax)+"%"; $("env-fill").style.width=(pct(hiA,envMax)-pct(loA,envMax))+"%";
+    $("env-central").style.left=pct(ce,envMax)+"%";
+    $("env-stress").style.left=pct(st,envMax)+"%";
+    $("stress-tag").textContent=num("tuStress")+"% · "+fbn(st);
+    $("lab-low").textContent=fbn(loA); $("lab-mid").textContent=fbn(ce); $("lab-high").textContent=fbn(hiA);
+
+    // build (central)
+    const b=ukCost(tc);
+    const cMax=Math.ceil(Math.max(b.gross,b.uk)/100)*100 || 1;
+    $("b-gross").style.width=pct(b.gross,cMax)+"%"; $("bt-gross").textContent=fbn(b.gross);
+    $("b-net").style.width=pct(Math.max(0,b.net),cMax)+"%"; $("bt-net").textContent=fbn(b.net);
+    $("b-uk").style.width=pct(b.uk,cMax)+"%"; $("bt-uk").textContent=fbn(b.uk);
+    const perChild=num("days")*(num("act")+num("food"));
+    $("n-gross").textContent=num("pop").toFixed(2)+"m × "+tc+"% × £"+perChild+"/yr";
+    $("n-net").textContent="less £"+num("base")+"m existing England HAF baseline";
+    $("n-uk").textContent="× "+num("fac").toFixed(2)+" England-to-UK"+(num("after")?" (baseline deducted after)":"");
+
+    // cards
+    $("c-stress").textContent=fbn(st);
+    const sens=0.05*(num("pop")*1e6)*perChild*num("fac")/1e6;
+    $("c-sens").textContent="±"+fbn(sens);
+  }
+  ids.forEach(id=>$(id).addEventListener("input",render));
+  $("reset").addEventListener("click",function(){for(const k in DEFAULTS){const el=$(k);if(el.type==="checkbox")el.checked=DEFAULTS[k];else el.value=DEFAULTS[k];}render();});
+  render();
+})();
+</script>
+</body>
+</html>
